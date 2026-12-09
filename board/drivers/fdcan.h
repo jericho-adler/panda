@@ -197,13 +197,12 @@ static void can_rx(uint8_t can_number) {
     can_set_checksum(&to_push);
 
     // forwarding
+    CANPacket_t to_send = {0};
+    bool forward = false;
     mpu_safety_open();
     int bus_fwd_num = safety_fwd_hook(bus_number, to_push.addr);
     safety_rx_invalid += safety_rx_hook(&to_push) ? 0U : 1U;
-    mpu_safety_close();
     if (bus_fwd_num >= 0) {
-      CANPacket_t to_send;
-
       to_send.fd = to_push.fd;
       to_send.returned = 0U;
       to_send.rejected = 0U;
@@ -212,8 +211,14 @@ static void can_rx(uint8_t can_number) {
       to_send.bus = to_push.bus;
       to_send.data_len_code = to_push.data_len_code;
       (void)memcpy(to_send.data, to_push.data, dlc_to_len[to_push.data_len_code]);
-      can_set_checksum(&to_send);
 
+      // sunnypilot fork: the safety mode may rewrite the forwarded payload or drop it (Fisker), so the
+      // transport checksum below is set after it
+      forward = safety_fwd_modify_hook(&to_send);
+    }
+    mpu_safety_close();
+    if (forward) {
+      can_set_checksum(&to_send);
       can_send(&to_send, bus_fwd_num, true);
       can_health[can_number].total_fwd_cnt += 1U;
     }

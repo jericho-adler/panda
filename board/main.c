@@ -175,7 +175,9 @@ static void tick_handler(void) {
       const bool recent_heartbeat = heartbeat_counter == 0U;
 
       // tick drivers at 1Hz
-      bool started = harness_check_ignition() || ignition_can;
+      // sunnypilot fork: the Fisker Ocean's harness holds the ignition line high, so the line only counts off a Fisker's
+      // bus (ignition_line_trusted, opendbc/safety/ignition.h); there CAN ignition is the only source
+      bool started = (harness_check_ignition() && ignition_line_trusted) || ignition_can;
       bootkick_tick(started, recent_heartbeat);
 
       // increase heartbeat counter and cap it at the uint32 limit
