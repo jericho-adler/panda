@@ -44,6 +44,8 @@ extern can_health_t can_health[PANDA_CAN_CNT];
 // Ignition detected from CAN messages
 extern bool ignition_can;
 extern uint32_t ignition_can_cnt;
+// whether to believe the harness ignition line (fork, Fisker Ocean: see opendbc/safety/ignition.h)
+extern bool ignition_line_trusted;
 
 extern bool can_silent;
 extern bool can_loopback;
